@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Keuangan JANSTORE22</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #1a73e8;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --shopee: #ee4d2d;
+            --gray: #f8f9fa;
+        }
+        body { font-family: 'Segoe UI', sans-serif; margin: 15px; background-color: #e9ecef; color: #333; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 15px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); overflow: hidden; }
+        
+        .main-header { 
+            background-color: var(--primary); 
+            color: white; 
+            padding: 15px; 
+            border-radius: 12px; 
+            text-align: center; 
+            margin-bottom: 15px; 
+        }
+        .main-header h2 { margin: 0; font-size: 1.2em; font-weight:bold; }
+
+        .header-area { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 15px; }
+        .btn-group { display: flex; gap: 5px; }
+        .btn-action { padding: 6px 10px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; font-size: 0.7em; color: white; }
+        .btn-pdf { background-color: #ffc107; color: #000; }
+        .btn-ss { background-color: #6c757d; }
+        .btn-share { background-color: #25d366; }
+
+        /* DASHBOARD PERKECIL */
+        .dashboard { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 20px; }
+        .card { padding: 10px 5px; border-radius: 10px; text-align: center; color: white; }
+        .bg-pemasukan { background-color: var(--success); }
+        .bg-pengeluaran { background-color: var(--danger); }
+        .bg-saldo { background-color: var(--shopee); }
+        .card h4 { margin: 0; font-size: 0.65em; text-transform: uppercase; opacity: 0.9; }
+        .card p { margin: 3px 0 0; font-size: 0.95em; font-weight: bold; }
+
+        .form-box { background: var(--gray); padding: 15px; border-radius: 10px; margin-bottom: 20px; border: 1px solid #ddd; }
+        .input-group { display: flex; flex-wrap: wrap; gap: 8px; }
+        input, select { padding: 8px; border: 1px solid #ddd; border-radius: 6px; font-size: 12px; flex: 1; min-width: 100px; }
+        .btn-add { background-color: var(--warning); color: #000; padding: 8px; border: none; border-radius: 6px; font-weight: bold; font-size: 12px; cursor: pointer; flex: 0.4; }
+
+        /* TABEL PERKECIL & FONT KECIL */
+        .table-wrapper { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        th, td { padding: 8px 5px; text-align: left; border-bottom: 1px solid #eee; font-size: 11px; word-wrap: break-word; }
+        th { background-color: #f1f3f4; color: #555; }
+
+        .col-tgl { width: 20%; } 
+        .col-desk { width: 20%; } 
+        .col-kat { width: 20%; } 
+        .col-nom { width: 25%; text-align: right; }
+        td:last-child { text-align: right; font-weight: bold; }
+
+        .footer-area { margin-top: 20px; padding-top: 15px; border-top: 1px dashed #ddd; text-align: center; }
+        .btn-reset { background-color: transparent; color: #999; border: 1px solid #ccc; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-size: 10px; }
+        .btn-reset:hover { color: var(--danger); border-color: var(--danger); }
+
+        .text-masuk { color: var(--success); }
+        .text-keluar { color: var(--danger); }
+
+        @media print { .form-box, .btn-group, .no-print, .footer-area { display: none !important; } }
+    </style>
+</head>
+<body>
+
+<div class="main-header no-print">
+    <h2>Transaksi Bulanan By JANSTORE22</h2>
+</div>
+
+<div class="container" id="captureArea">
+    <div class="header-area no-print">
+        <div class="btn-group">
+            <button class="btn-action btn-pdf" onclick="window.print()">📥 PDF</button>
+            <button class="btn-action btn-ss" onclick="ambilScreenshot()">📸 SS</button>
+            <button class="btn-action btn-share" onclick="bagikanLaporan()">📤 WA</button>
+        </div>
+    </div>
+    
+    <div class="dashboard">
+        <div class="card bg-pemasukan"><h4>Masuk</h4><p id="totalPemasukan">Rp 0</p></div>
+        <div class="card bg-pengeluaran"><h4>Keluar</h4><p id="totalPengeluaran">Rp 0</p></div>
+        <div class="card bg-saldo"><h4>Saldo</h4><p id="saldoAkhir">Rp 0</p></div>
+    </div>
+
+    <div class="form-box no-print">
+        <div class="input-group">
+            <input type="text" id="deskripsi" placeholder="Deskripsi">
+            <input type="text" id="inputNominal" placeholder="Rp 0" onkeyup="formatInputRupiah(this)">
+            <select id="jenis">
+                <option value="masuk">Pemasukan (+)</option>
+                <option value="keluar" selected>Pengeluaran (-)</option>
+            </select>
+            <select id="kategori" onchange="cekKategori(this)">
+                <option value="Gaji">Gaji</option>
+                <option value="Makanan">Makanan</option>
+                <option value="Transport">Transport</option>
+                <option value="Lain-lain">Lain-lain</option>
+            </select>
+            <input type="text" id="kategoriManual" style="display:none;" placeholder="Kategori Baru...">
+            <button class="btn-add" onclick="tambahTransaksi()">TAMBAH</button>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th class="col-tgl">Tanggal</th>
+                    <th class="col-desk">Deskripsi</th>
+                    <th class="col-kat">Kategori</th>
+                    <th class="col-nom">Nominal</th>
+                </tr>
+            </thead>
+            <tbody id="isiTabel"></tbody>
+        </table>
+    </div>
+
+    <div class="footer-area no-print">
+        <button class="btn-reset" onclick="resetData()">🗑️ Reset Riwayat</button>
+    </div>
+</div>
+
+<script>
+    let dataKeuangan = JSON.parse(localStorage.getItem('keuangan_data_v4')) || [];
+
+    function cekKategori(select) {
+        const inputManual = document.getElementById('kategoriManual');
+        inputManual.style.display = (select.value === "Lain-lain") ? "block" : "none";
+    }
+
+    function formatInputRupiah(elemen) {
+        let angka = elemen.value.replace(/[^0-9]/g, "");
+        elemen.value = angka ? "Rp " + parseInt(angka).toLocaleString('id-ID') : "";
+    }
+
+    const formatIDR = (n) => "Rp " + Math.round(n).toLocaleString('id-ID');
+
+    function tambahTransaksi() {
+        const desk = document.getElementById('deskripsi').value;
+        const nomRaw = document.getElementById('inputNominal').value;
+        const nominal = parseInt(nomRaw.replace(/[^0-9]/g, ""));
+        const katSelect = document.getElementById('kategori').value;
+        const katManual = document.getElementById('kategoriManual').value;
+        const kategoriFinal = (katSelect === "Lain-lain") ? (katManual || "Lain-lain") : katSelect;
+
+        if (!desk || !nominal) return alert("Isi data!");
+
+        dataKeuangan.push({
+            id: Date.now(),
+            waktu: new Date().toLocaleDateString('id-ID', {day:'2-digit', month:'2-digit'}),
+            deskripsi: desk,
+            kategori: kategoriFinal,
+            jumlah: nominal,
+            jenis: document.getElementById('jenis').value
+        });
+
+        localStorage.setItem('keuangan_data_v4', JSON.stringify(dataKeuangan));
+        render();
+        
+        document.getElementById('deskripsi').value = '';
+        document.getElementById('inputNominal').value = '';
+        document.getElementById('kategoriManual').value = '';
+        document.getElementById('kategoriManual').style.display = 'none';
+        document.getElementById('kategori').value = 'Gaji';
+    }
+
+    function resetData() {
+        if (confirm("Hapus semua data?")) {
+            dataKeuangan = [];
+            localStorage.setItem('keuangan_data_v4', JSON.stringify(dataKeuangan));
+            render();
+        }
+    }
+
+    function render() {
+        const body = document.getElementById('isiTabel');
+        body.innerHTML = '';
+        let tMasuk = 0, tKeluar = 0;
+        [...dataKeuangan].reverse().forEach(item => {
+            const isMasuk = item.jenis === 'masuk';
+            if(isMasuk) tMasuk += item.jumlah; else tKeluar += item.jumlah;
+            const row = body.insertRow();
+            row.innerHTML = `<td>${item.waktu}</td><td>${item.deskripsi}</td><td>${item.kategori}</td><td class="${isMasuk?'text-masuk':'text-keluar'}">${isMasuk?'+':'-'}${item.jumlah.toLocaleString('id-ID')}</td>`;
+        });
+        document.getElementById('totalPemasukan').innerText = formatIDR(tMasuk);
+        document.getElementById('totalPengeluaran').innerText = formatIDR(tKeluar);
+        document.getElementById('saldoAkhir').innerText = formatIDR(tMasuk - tKeluar);
+    }
+
+    async function ambilScreenshot() {
+        const area = document.getElementById('captureArea');
+        document.querySelectorAll('.no-print').forEach(el => el.style.display = 'none');
+        try {
+            const canvas = await html2canvas(area, { backgroundColor: "#e9ecef", scale: 2 });
+            const link = document.createElement('a');
+            link.download = 'Laporan_JANSTORE22.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        } finally {
+            document.querySelectorAll('.no-print').forEach(el => el.style.display = '');
+        }
+    }
+
+    function bagikanLaporan() {
+        const teks = `📊 *LAPORAN JANSTORE22*\nSaldo Akhir: ${document.getElementById('saldoAkhir').innerText}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(teks)}`, '_blank');
+    }
+
+    render();
+</script>
+</body>
+</html>
